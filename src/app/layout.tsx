@@ -34,8 +34,10 @@ export const metadata: Metadata = {
  */
 const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
+    // suppressHydrationWarning: next-themes sets the theme class on <html> before React hydrates.
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn(
         "h-full antialiased font-sans",
         figtree.variable,
