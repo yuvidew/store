@@ -9,6 +9,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ReviewsSection } from "@/features/reviews/_components/reviews-section";
 import { CATEGORY_OPTIONS } from "../constants";
 import { useGetProduct } from "../hook/use-get-product";
 import type { ProductDetail } from "../types";
@@ -110,6 +111,7 @@ export const ProductDetailView = ({ id }: { id: string }) => {
         <ProductGallery product={product} color={color} onColorChange={setPickedColor} />
         <ProductPurchasePanel product={product} color={color} onColorChange={setPickedColor} />
       </div>
+      <ReviewsSection productId={product.id} />
     </Shell>
   );
 };

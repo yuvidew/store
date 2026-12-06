@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -155,3 +157,37 @@ export const cartItems = pgTable(
 );
 
 export type CartItemRow = typeof cartItems.$inferSelect;
+
+// Product reviews and their replies. parent_id = null → top-level review; otherwise a reply to that comment (any depth).
+export const comments = pgTable(
+  "comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    comment: text("comment").notNull(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Self-reference; AnyPgColumn return type is required by TypeScript for self-references.
+    parentId: uuid("parent_id").references((): AnyPgColumn => comments.id, { onDelete: "cascade" }),
+    // 1–5 stars on top-level reviews only; null on replies.
+    rating: integer("rating"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    // Load a product's thread, newest first.
+    index("comments_product_created_idx").on(table.productId, table.createdAt),
+    // Find replies of a comment (and speeds up the cascade delete).
+    index("comments_parent_idx").on(table.parentId),
+    // Reviews must have a 1–5 rating; replies must not have one. IS NOT NULL is explicit because a NULL rating makes BETWEEN yield NULL, which CHECK accepts.
+    check(
+      "comments_rating_check",
+      sql`(${table.parentId} IS NULL AND ${table.rating} IS NOT NULL AND ${table.rating} BETWEEN 1 AND 5) OR (${table.parentId} IS NOT NULL AND ${table.rating} IS NULL)`,
+    ),
+  ],
+);
+
+export type CommentRow = typeof comments.$inferSelect;
+export type NewCommentRow = typeof comments.$inferInsert;

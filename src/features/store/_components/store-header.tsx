@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { MeResponse } from "@/features/auth/types";
 import { CartSheet } from "@/features/cart/_components/cart-sheet";
 import { StoreLogo } from "./store-logo";
@@ -15,6 +16,7 @@ export const StoreHeader = ({ initialUser }: { initialUser: MeResponse }) => (
       <StoreLogo />
       <StoreNav className="hidden md:block" />
       <div className="flex items-center gap-1">
+        <ThemeToggle />
         <CartSheet />
         <UserMenu initialData={initialUser} />
       </div>

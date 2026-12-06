@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { QuantityStepper } from "@/features/cart/_components/quantity-stepper";
 import { useAddToCart } from "@/features/cart/hook/use-add-to-cart";
 import { useGetCart } from "@/features/cart/hook/use-get-cart";
+import { REVIEWS_ANCHOR } from "@/features/reviews/constants";
 import type { ProductDetail } from "../types";
 import { ColorSwatches } from "./color-swatches";
 import { ProductPrice } from "./product-price";
@@ -43,9 +44,9 @@ export const ProductPurchasePanel = ({ product, color, onColorChange }: { produc
         {product.description && <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{product.description}</p>}
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <StarRating value={product.rating} />
-          <span>
+          <a href={`#${REVIEWS_ANCHOR}`} className="underline-offset-4 hover:underline">
             {product.rating.toFixed(1)} ({product.reviewCount.toLocaleString("en-US")} reviews)
-          </span>
+          </a>
         </div>
       </div>
 

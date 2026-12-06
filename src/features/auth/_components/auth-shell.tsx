@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ThemeToggle } from "@/components/theme-toggle";
+
 /**
  * @component AuthShell
  * @description Two-panel layout for auth pages: a brand panel (desktop only) beside the form column.
@@ -31,7 +33,10 @@ export const AuthShell = ({
       </div>
     </aside>
 
-    <section className="flex items-center justify-center px-6 py-12">
+    <section className="relative flex items-center justify-center px-6 py-12">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="flex w-full max-w-sm flex-col gap-8">
         <header className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
