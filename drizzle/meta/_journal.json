@@ -8,6 +8,27 @@
       "when": 1795942530552,
       "tag": "0000_tricky_betty_brant",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795943826005,
+      "tag": "0001_outstanding_mystique",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795957585293,
+      "tag": "0002_products_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795963216250,
+      "tag": "0003_cart_items",
+      "breakpoints": true
     }
   ]
 }
