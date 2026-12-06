@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## CI/CD
+
+- **CI:** GitHub Actions (`.github/workflows/ci.yaml`) runs lint, type-check and build on every pull request and push to `main`.
+- **CD:** Vercel deploys `main` to production. A production deployment is only promoted to the live domain after the "Lint, type-check and build" check passes (Vercel Deployment Checks).
+- **Flow:** branch -> pull request -> CI passes -> merge -> Vercel deploys.
