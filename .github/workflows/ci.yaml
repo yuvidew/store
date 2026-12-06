@@ -1,0 +1,60 @@
+name: CI
+
+# Runs on every PR and on pushes to main. Vercel still handles the deployment itself.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel an older run of the same branch/PR when a newer commit arrives.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, type-check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Placeholder values so `next build` can import the db/redis clients.
+    # No real database or Redis is contacted during CI, so no secrets are needed.
+    env:
+      DATABASE_URL: postgresql://user:password@localhost:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/ci
+      UPSTASH_REDIS_REST_URL: https://ci.example.upstash.io
+      UPSTASH_REDIS_REST_TOKEN: ci-placeholder-token
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Type-check
+        run: bunx tsc --noEmit
+
+      - name: Build
+        run: bun run build
