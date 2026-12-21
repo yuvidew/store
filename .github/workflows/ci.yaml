@@ -28,6 +28,8 @@ jobs:
       DATABASE_URL_UNPOOLED: postgresql://user:password@localhost:5432/ci
       UPSTASH_REDIS_REST_URL: https://ci.example.upstash.io
       UPSTASH_REDIS_REST_TOKEN: ci-placeholder-token
+      RESEND_API_KEY: re_ci_placeholder
+      EMAIL_FROM: Store <ci@example.com>
       NEXT_TELEMETRY_DISABLED: "1"
 
     steps:

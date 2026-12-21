@@ -28,3 +28,17 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Lessons Learned
+
+- [2026-12-21][zod] Never call `.omit()`/`.pick()` on a schema with `.refine()` (throws at module load, breaks `next build`); keep an unrefined base object and build each form schema as `base.omit(...).refine(...)`.
+- [2026-12-21][lint] Obey eslint `react-hooks/set-state-in-effect` and `react-hooks/purity`: no synchronous setState in effects, no `Date.now()` in render; use lazy `useState` initialisers and timer callbacks.
+- [2026-12-21][concurrency] Any attempt counter, rate limit, cooldown or one-time token must be an atomic conditional UPDATE/DELETE ... RETURNING claimed BEFORE the expensive compare; never read-then-write.
+- [2026-12-21][concurrency] Enforce uniqueness (e.g. resend cooldown, one active reset per user) with a DB unique index and handle error code 23505, not an app-level check.
+- [2026-12-21][security] Never log `error.message`/`cause` from DB calls (Drizzle embeds query params such as hashes and emails); use `logSafeError` from `src/lib/log-error.ts`.
+- [2026-12-21][db] neon-http has no `db.transaction`; put multi-step claim+update in a single `db.batch` so a transient failure cannot burn a token.
+- [2026-12-21][validation] Validate URL param formats and windows (e.g. `expiresAt` must be a real ISO/ms timestamp in range), not just that `new Date()` parses.
+- [2026-12-21][dry] Extend shared components with a prop (e.g. `disabled` on `SubmitButton`) instead of duplicating their markup.
+- [2026-12-21][process] Never send requests to the user's running `next dev` (live Neon via .env.local); test with `next start` and CI placeholder env. Next 16 refuses a second `next dev` in the same folder.
+- [2026-12-21][process] Never run `db:migrate` without user approval; mark live Neon/Resend evals SKIPPED until the user migrates and sets `RESEND_API_KEY`/`EMAIL_FROM`.
+- [2026-12-21][process] Workers must read `node_modules/next/dist/docs` and run lint + tsc + build themselves before reporting done.

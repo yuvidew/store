@@ -1,11 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { AUTH_ROUTES } from "../constants";
 import { useSignIn } from "../hook/use-sign-in";
 import { signInSchema, type SignInValues } from "../schema";
 import { FormField } from "./form-field";
@@ -29,7 +31,7 @@ export const SignInForm = () => {
   });
 
   return (
-    <form noValidate onSubmit={handleSubmit((values) => mutate(values, { onSuccess: () => router.push("/") }))}>
+    <form method="post" noValidate onSubmit={handleSubmit((values) => mutate(values, { onSuccess: () => router.push("/") }))}>
       <FieldGroup>
         <FormField id="email" label="Email" error={errors.email}>
           <Input
@@ -48,6 +50,12 @@ export const SignInForm = () => {
             aria-invalid={!!errors.password}
             {...register("password")}
           />
+          <Link
+            href={AUTH_ROUTES.forgotPassword}
+            className="self-end text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Forgot password?
+          </Link>
         </FormField>
         <SubmitButton isPending={isPending} pendingLabel="Signing in…">
           Sign in
