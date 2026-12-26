@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { FieldGroup } from "@/components/ui/field";
@@ -17,8 +16,7 @@ import { SubmitButton } from "./submit-button";
  * @description Validated sign-up form (name, email, password, confirm password) that submits via useSignUp.
  */
 export const SignUpForm = () => {
-  const router = useRouter();
-  const { mutate, isPending } = useSignUp();
+  const { mutate, isLeaving } = useSignUp();
   const {
     register,
     handleSubmit,
@@ -29,7 +27,7 @@ export const SignUpForm = () => {
   });
 
   return (
-    <form method="post" noValidate onSubmit={handleSubmit((values) => mutate(values, { onSuccess: () => router.push("/") }))}>
+    <form method="post" noValidate onSubmit={handleSubmit((values) => mutate(values))}>
       <FieldGroup>
         <FormField id="name" label="Name" error={errors.name}>
           <Input id="name" autoComplete="name" placeholder="Jane Doe" aria-invalid={!!errors.name} {...register("name")} />
@@ -60,7 +58,7 @@ export const SignUpForm = () => {
             {...register("confirmPassword")}
           />
         </FormField>
-        <SubmitButton isPending={isPending} pendingLabel="Creating account…">
+        <SubmitButton isPending={isLeaving} pendingLabel="Creating account…">
           Create account
         </SubmitButton>
       </FieldGroup>

@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
 import { ShoppingBasketIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -35,11 +37,13 @@ const CartSkeleton = () => (
  * to their cart (stored in Neon), with quantity controls, remove buttons and the subtotal.
  */
 export const CartSheet = () => {
+  // Controlled so the Checkout link can close the sheet as it navigates.
+  const [open, setOpen] = useState(false);
   const { data, isPending, isError, refetch } = useGetCart();
   const itemCount = data?.itemCount ?? 0;
 
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={<Button variant="ghost" size="icon" className="relative" aria-label={itemCount > 0 ? `Open basket, ${itemCount} items` : "Open basket"} />}>
         <ShoppingBasketIcon />
         {itemCount > 0 && (
@@ -100,6 +104,9 @@ export const CartSheet = () => {
                 <span className="text-muted-foreground">Subtotal</span>
                 <span className="text-base font-semibold tabular-nums">{formatPrice(data.subtotalInCents)}</span>
               </div>
+              <Link href="/checkout" className={buttonVariants()} onClick={() => setOpen(false)}>
+                Checkout
+              </Link>
               <SheetClose render={<Button variant="outline" />}>Continue shopping</SheetClose>
             </SheetFooter>
           </>

@@ -30,6 +30,9 @@ jobs:
       UPSTASH_REDIS_REST_TOKEN: ci-placeholder-token
       RESEND_API_KEY: re_ci_placeholder
       EMAIL_FROM: Store <ci@example.com>
+      POLAR_ACCESS_TOKEN: polar_oat_ci_placeholder
+      POLAR_WEBHOOK_SECRET: ci-placeholder-webhook-secret
+      POLAR_PRODUCT_ID: 00000000-0000-0000-0000-000000000000
       NEXT_TELEMETRY_DISABLED: "1"
 
     steps:

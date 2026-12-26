@@ -4,14 +4,12 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/get-error-message";
 import { signIn } from "../api";
 
-// Signs the user in; owns the success/error toasts.
-export const useSignIn = () =>
-  useMutation({
+// Signs the user in and leaves for the store. `isLeaving` stays true after success, while the browser navigates.
+export const useSignIn = () => {
+  const mutation = useMutation({
     mutationFn: signIn,
     mutationKey: ["sign-in"],
-    onSuccess: ({ user }) => {
-      toast.add({ title: "Signed in", description: `Welcome back, ${user.name}.`, type: "success" });
-    },
+    onSuccess: () => window.location.replace("/"),
     onError: (error) => {
       toast.add({
         title: "Couldn't sign in",
@@ -20,3 +18,6 @@ export const useSignIn = () =>
       });
     },
   });
+
+  return { ...mutation, isLeaving: mutation.isPending || mutation.isSuccess };
+};

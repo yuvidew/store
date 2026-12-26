@@ -1,15 +1,12 @@
-import { useState } from "react";
+import { useGetWishlist } from "@/features/wishlist/hook/use-get-wishlist";
+import { useToggleWishlist } from "@/features/wishlist/hook/use-toggle-wishlist";
 
-// Tracks wishlisted product ids for this session.
+// The signed-in user's wishlist, stored in the database, as a simple has/toggle pair for product lists.
 export const useWishlist = () => {
-  const [ids, setIds] = useState<Set<string>>(new Set());
+  const { data } = useGetWishlist();
+  const toggleWishlist = useToggleWishlist();
 
-  const toggle = (id: string) =>
-    setIds((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const has = (id: string) => !!data?.products.some((product) => product.id === id);
 
-  return { has: (id: string) => ids.has(id), toggle };
+  return { has, toggle: (id: string) => toggleWishlist({ productId: id, isWishlisted: has(id) }) };
 };

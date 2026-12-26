@@ -1,46 +1,50 @@
-# Evals: forgot-password
+# Evals: shopping flow
 
-Constraints for the judge: do NOT run `db:migrate` (live Neon) and do not send real email. Evals marked [LIVE] need a migrated DB plus a Resend key; mark them SKIPPED (not PASS) if they can't run, and explain why. Use CI placeholder env vars from .github/workflows/ci.yaml.
+Setup: ci.yaml placeholder env, never `next dev`, never live Neon/Polar. "E2E" = production build with `next start` in headless Chrome, Neon/Upstash/Polar HTTP redirected to local fakes, real Postgres built from the repo migrations. Reusable scripts from verification: `C:/Users/hp/AppData/Local/Temp/claude/s/183757349181/scratchpad/{e2e,conc}` (read them before trusting them).
 
 ## Correctness
-1. **Static gates** — run `bun run lint`, `bunx tsc --noEmit`, `bun run build`. Expected: 0 errors (1 pre-existing warning in products/route.ts is OK); build lists /forgot-password, /verify-otp, /reset-password and the 3 API routes.
-2. **Schemas** — script (`bun -e`) importing src/features/auth/schema.ts: `forgotPasswordSchema` accepts a valid email and rejects "x"; `verifyOtpSchema` accepts "123456" and rejects "12345", "abcdef", "1234567"; `resetPasswordSchema` rejects mismatched passwords and accepts matching strong ones; `resetPasswordFormSchema` has no `token` key and doesn't throw on import; sign-up schema still behaves as before.
-3. **Migration** — drizzle/0005_password_reset.sql adds `reset_token_hash` (text, unique, nullable) to `otps`; `drizzle/meta/_journal.json` has a matching `0005_password_reset` entry; `bunx drizzle-kit check` (if available) passes.
-4. **Hashing rules (code read)** — password-reset.ts: OTP generated via `crypto.randomInt`, stored with `bcrypt.hash(code, 10)`; the reset token is 32 random bytes stored as sha256 in `resetTokenHash`; constants are OTP 5 min, token 10 min, 5 attempts, 60 s cooldown, 6 digits. Plain code/token is never stored or logged.
-5. **Reset logic (code read)** — reset-password updates `users.passwordHash` via the existing `hashPassword`, deletes the OTP row, and deletes all of the user's sessions in one atomic `db.batch`.
-6. **Sign-in link** — sign-in-form.tsx contains a "Forgot password?" link to AUTH_ROUTES.forgotPassword.
+| # | Name | How to run | Expected |
+|---|---|---|---|
+| C1 | Static checks | `bun run lint`, `bunx next typegen`, `bunx tsc --noEmit` | 0 errors |
+| C2 | Test suite | `bun test` | all pass |
+| C3 | Build | `bun run build` with placeholders, and with POLAR_* empty | exit 0 twice |
+| C4 | Migration | read 0006 SQL and journal; diff schema.ts against the snapshot | only 4 tables, enum, constraints, indexes; no drift |
+| C5 | Totals | subtotal 4999, 5000, empty | 5499 / 5000 / 0 |
+| C6 | Server-side prices | POST /api/orders with extra price fields; change product price afterwards | DB price used, order stays frozen |
+| C7 | Paid webhook | signed order.paid, net_amount = total | paid, only bought cart lines cleared, salesCount + quantity |
+| C8 | Price plus tax | net_amount = total, total_amount higher | paid |
 
 ## Edge cases
-7. **Invalid bodies** — with `next start`/dev and placeholder env, POST each of the 3 routes with `{}`, malformed JSON, and a wrong type (e.g. `otp: 123456` as a number). Expected: 400 `{error}`, never 500 or an unhandled throw. (Handlers must validate before touching the DB.)
-8. **Unknown/inactive email** [LIVE] — POST /api/auth/forgot-password with an unregistered email. Expected: 404 "No account found with this email."
-9. **Cooldown** [LIVE] — two forgot-password requests within 60 s. Expected: the second returns 429 with seconds left.
-10. **Wrong OTP ×5** [LIVE] — four wrong codes return 400 and `attempts++`; the fifth returns 429 and the row is deleted.
-11. **Expired OTP** [LIVE] — set `expires_at` in the past; verify returns 400 "Code expired, request a new one" and the row is deleted.
-12. **Token reuse / bad token** [LIVE] — reset twice with the same token: the second returns 400 "Reset link expired, start again". A random token returns 400.
-13. **Email failure** [LIVE or mocked] — if sending fails, the OTP row is deleted and the response is 500 `{error}`.
-14. **Stale sweep** — code read: forgot-password calls `deleteExpiredOtps()` (DELETE WHERE expires_at < now()) on every request.
-15. **Concurrency (runnable, strict)** — local PGlite harness (scratchpad flow-test.ts pattern; no Neon): fire 99 wrong guesses + the correct code in parallel. Expected: at most 5 guesses are evaluated, the rest return 429, and the correct code is rejected if it was not among the first 5. FAIL if the cap is bypassable. Also: two simultaneous resets with the same token — exactly one succeeds.
-16. **UI guards (code read)** — /verify-otp with no `email` param redirects to /forgot-password; /reset-password with no sessionStorage token redirects to /forgot-password; sessionStorage is read only in effects/handlers; `useSearchParams` sits inside Suspense.
-17. **Countdown** — use-countdown.ts: returns 0 for null target, never goes negative, clears timers on unmount.
-18. **No enumeration leak in verify-otp** — an unknown email on verify-otp returns the same message as an expired code.
+| # | Name | How to run | Expected |
+|---|---|---|---|
+| E1 | Empty cart | POST /api/orders | 400, no order row |
+| E2 | Invalid input | malformed JSON, non-UUID ids, whitespace-only and over-long address fields | 400, or 404 for path ids; never 500 |
+| E3 | Other user's data | their address id, order id (GET, pay, cancel) | 404, nothing changed |
+| E4 | Signed out | every new route except the webhook; new pages | 401; redirect to /sign-in |
+| E5 | Polar down | create, then pay | 502; create leaves no order, pay keeps it pending; cart kept |
+| E6 | Replay | same webhook twice | no change the second time |
+| E7 | Parallel webhooks | 8 parallel deliveries on multi-connection Postgres | salesCount bumped once |
+| E8 | Forged webhook | bad signature; secret unset or empty with a signature made from an empty key | 403, DB untouched |
+| E9 | Wrong amount or currency | net_amount off by 1; currency eur | acknowledged, order unpaid |
+| E10 | Cancel | twice; then a payment arrives | 200, 409; then paid |
+| E11 | Address cap | parallel posts at 9 saved | exactly 10 stored, rest 400 |
+| E12 | Deleted product | delete a product in an old order, open the order | snapshot renders, no link |
+| E13 | Large order | cart of 48 lines x 99 | order created, totals right, page renders |
 
-## End to end (as a user would run it)
-19. **Happy path** [LIVE] — `bun dev`; /sign-in → "Forgot password?" → enter a registered email → the email arrives → enter the OTP (the timer counts down) → /reset-password → set a new password → redirected to /sign-in with a toast → the old password fails and the new one works; the `otps` row is gone; `code_hash` in the DB started with `$2b$`.
-20. **Multi-device sign-out** [LIVE] — a second session for the same user is invalid after the reset.
-21. **Dev server smoke (no DB)** — start `bun dev` (stop only the process you started), GET /forgot-password, /verify-otp?email=a@b.co, /reset-password: each returns 200 and renders without console/server errors; /sign-in HTML contains "Forgot password?".
+## End to end
+| # | Name | How to run | Expected |
+|---|---|---|---|
+| X1 | First order | E2E: heart, cart, Checkout button, address form, Pay, webhook, return | form only at first; Pay disabled without address; pending then paid with no reload; basket cleared |
+| X2 | Second order | E2E, saved address | newest preselected; "Add new" works |
+| X3 | Unpaid order | E2E: leave Polar, open /orders, Pay now, Cancel | cart kept; new checkout opens; cancelled; buttons gone |
+| X4 | Slow webhook | E2E: return with checkout_id, no webhook | polls every 2 s, stops at 30 s with the message |
+| X5 | Wishlist | E2E: heart, reload, /wishlist, add to cart, remove | persists; all work |
+| X6 | Visual | E2E screenshots of 4 new pages at 375 px and 1280 px, light and dark | no overflow, readable, consistent with home page |
+| X7 | Regression | E2E: home, cart sheet, product comments, logout | still work |
+| X8 | Account switch | E2E, one tab, real forms: Ann opens orders, wishlist and checkout and logs out; Bob signs in at once. Repeat with Ann's session expired in the DB instead of a logout. Press Back after logout | Bob never sees Ann's name, email, address, orders or wishlist, not even for a moment; Back shows none of her data |
 
-## Added after judge round 1
-22. **Cooldown after lockout** (harness) — after 5 wrong OTPs, an immediate forgot-password returns 429 (cooldown still applies).
-23. **Expired UI** (code read/headless) — at 0:00 both the OTP input and the submit button are disabled.
-24. **Bad URL params** — /verify-otp with missing/invalid `expiresAt`/`resendAt` doesn't show "Code expired"; an invalid `email` param redirects to /forgot-password.
-25. **Error logging** — route catch blocks log via console.error without secrets.
-Note: eval 21 may use `next start` or the already-running dev server (Next refuses a second dev server).
-
-## Added after judge round 2
-26. **Parallel forgot-password** (harness) — 10 parallel POSTs for one user => exactly 1 email sent, 1 `otps` row, the rest 429.
-27. **Log hygiene** (harness, forced DB failure on each route) — captured console output contains no email, bcrypt/password hash, OTP or token.
-28. **Batch failure injection** — if the reset batch fails, the token is not burned (retry succeeds) OR the code documents why not; password and sessions stay consistent.
-29. **Parseable-but-wrong params** — `/verify-otp?expiresAt=123` shows no "Code expired"; `useCountdown("garbage")` returns 0, not NaN.
-30. **Sweep on every request** — forgot-password for an unknown email still runs the expired-row sweep.
-Eval 10 is amended: after the 5th wrong attempt the row is KEPT (locked, attempts=5) so the cooldown still applies; further verify returns 429 even for the correct code.
-Eval 5 amended: the password update + session delete are atomic; OTP consumption is atomic with them or its limitation is documented.
+## SKIPPED until the user migrates and sets POLAR_*
+| # | Name | Expected |
+|---|---|---|
+| S1 | Live Neon migration | 0006 applies cleanly |
+| S2 | Real Polar sandbox payment with 4242 card | ad-hoc price accepted, metadata copied to the order, webhook marks it paid |

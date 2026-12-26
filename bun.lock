@@ -10,6 +10,8 @@
         "@neon/config": "^1.14.8",
         "@neon/env": "^2.1.11",
         "@neondatabase/serverless": "^1.2.2",
+        "@polar-sh/nextjs": "^1.2.1",
+        "@polar-sh/sdk": "^1.9.0",
         "@shadcn/react": "^0.3.1",
         "@tanstack/react-query": "^5.108.4",
         "@upstash/redis": "^1.41.1",
@@ -361,6 +363,12 @@
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
     "@nolyfill/is-core-module": ["@nolyfill/is-core-module@1.0.39", "", {}, "sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA=="],
+
+    "@polar-sh/adapter-utils": ["@polar-sh/adapter-utils@1.2.1", "", { "dependencies": { "@polar-sh/sdk": "1.9.0", "zod": "^4.6.7" } }, "sha512-mfL2CFwcPH0Vko2Ug83DRjp6U/irGl5Zr5yxGMp60Ia3+Qv7mSvjymAi+lC2HILiq6CHakZGkHC90Dl6rKdJbg=="],
+
+    "@polar-sh/nextjs": ["@polar-sh/nextjs@1.2.1", "", { "dependencies": { "@polar-sh/adapter-utils": "1.2.1", "@polar-sh/sdk": "1.9.0" }, "peerDependencies": { "next": "^15.0.0 || ^16.0.0" } }, "sha512-yyemNrWHlYtvEbcGSRnH5QDqrIqIKAexS9+wnTitQTQJeH1grPIY9lMyXiPEK4SHHc/9OXuZRaupX68zAh2+Pw=="],
+
+    "@polar-sh/sdk": ["@polar-sh/sdk@1.9.0", "", { "peerDependencies": { "@aws-sdk/client-sts": "^3.1185.0", "@opentelemetry/api": "^1.9.1", "@opentelemetry/otlp-transformer": "^0.223.0", "@opentelemetry/resources": "^2.12.0", "@opentelemetry/sdk-metrics": "^2.12.0", "@opentelemetry/sdk-trace": "^2.12.0", "@vercel/oidc": "^5.0.1 || ^6.0.0", "google-auth-library": "^11.3.4", "ioredis": "^5.11.0" }, "optionalPeers": ["@aws-sdk/client-sts", "@opentelemetry/api", "@opentelemetry/otlp-transformer", "@opentelemetry/resources", "@opentelemetry/sdk-metrics", "@opentelemetry/sdk-trace", "@vercel/oidc", "google-auth-library", "ioredis"] }, "sha512-XOxzqTlVRM2yV7/6Ptw4KRdOasyxjnBlshQNijST/D9MwmvJpxgSxTifu3yJCuM6L9WCnJpeP7AFZDByIrA05A=="],
 
     "@radix-ui/primitive": ["@radix-ui/primitive@1.2.0", "", {}, "sha512-KABY+VMIRPJL+Vyzv/335FEhXXD/xDv8BMb1kl48/aXJZMH0LtHCTx5ga5RnxaEP3nZHtmTLf1P9vanmFX46bw=="],
 

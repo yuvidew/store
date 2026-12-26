@@ -1,23 +1,17 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
 import { toast } from "@/components/ui/toast";
-import { CART_KEY } from "@/features/cart/constants";
 import { getErrorMessage } from "@/lib/get-error-message";
 import { signOut } from "../api";
-import { CURRENT_USER_KEY } from "../constants";
+import { AUTH_ROUTES } from "../constants";
 
-// Signs the user out and drops the cached user and cart so the next account never sees stale data.
+// Signs the user out and leaves for sign-in. `isLeaving` stays true after success, while the browser navigates.
+// Account changes use a full document load, which drops the previous account's query and router caches.
 export const useSignOut = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: signOut,
     mutationKey: ["sign-out"],
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: CURRENT_USER_KEY });
-      queryClient.removeQueries({ queryKey: CART_KEY });
-      toast.add({ title: "Signed out", type: "success" });
-    },
+    onSuccess: () => window.location.replace(AUTH_ROUTES.signIn),
     onError: (error) => {
       toast.add({
         title: "Couldn't sign out",
@@ -26,4 +20,6 @@ export const useSignOut = () => {
       });
     },
   });
+
+  return { ...mutation, isLeaving: mutation.isPending || mutation.isSuccess };
 };
