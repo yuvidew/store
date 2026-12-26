@@ -29,7 +29,7 @@ export const SignUpForm = () => {
   });
 
   return (
-    <form noValidate onSubmit={handleSubmit((values) => mutate(values, { onSuccess: () => router.push("/") }))}>
+    <form method="post" noValidate onSubmit={handleSubmit((values) => mutate(values, { onSuccess: () => router.push("/") }))}>
       <FieldGroup>
         <FormField id="name" label="Name" error={errors.name}>
           <Input id="name" autoComplete="name" placeholder="Jane Doe" aria-invalid={!!errors.name} {...register("name")} />

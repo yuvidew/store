@@ -12,3 +12,12 @@ export type MeResponse = { user: AuthUser; isVerified: boolean };
 
 // Response of POST /auth/sign-out.
 export type SignOutResponse = { success: true };
+
+// Response of POST /auth/forgot-password: ISO timestamps for the OTP expiry and when a resend is allowed.
+export type ForgotPasswordResponse = { expiresAt: string; resendAvailableAt: string };
+
+// Response of POST /auth/verify-otp: one-time token authorising the password reset.
+export type VerifyOtpResponse = { resetToken: string };
+
+// Response of POST /auth/reset-password.
+export type ResetPasswordResponse = { success: boolean };

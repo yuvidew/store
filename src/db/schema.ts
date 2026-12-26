@@ -52,18 +52,22 @@ export const otps = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     purpose: otpPurposeEnum("purpose").notNull(),
-    // Hash of the code (e.g. SHA-256 + secret) so a DB leak doesn't expose live OTPs.
+    // bcrypt hash of the 6-digit code so a DB leak doesn't expose live OTPs.
     codeHash: text("code_hash").notNull(),
+    // Code lives 5 minutes; after verification it is extended to the reset-token lifetime (10 minutes). Expired rows are swept on the next forgot-password request.
     expiresAt: timestamp("expires_at").notNull(),
-    // Failed verification attempts; lock the OTP after a max (e.g. 5) to stop brute force.
+    // Verification attempts claimed so far; at the max (5) the row stays locked (kept so the resend cooldown still applies) until it expires or is replaced.
     attempts: integer("attempts").default(0).notNull(),
     // Set when the code is successfully verified — proves the user may now reset the password.
     verifiedAt: timestamp("verified_at"),
-    // Set when the OTP is spent (e.g. after the password is updated); prevents reuse.
+    // SHA-256 of the reset token issued after verification (the raw token only travels to the client).
+    resetTokenHash: text("reset_token_hash").unique(),
+    // Set only transiently inside the reset-password batch to claim the token; the row is deleted in the same transaction.
     consumedAt: timestamp("consumed_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("otps_user_purpose_idx").on(table.userId, table.purpose)],
+  // One live row per user and purpose: makes issuing a code atomic, so parallel requests can't each create (and email) one.
+  (table) => [uniqueIndex("otps_user_purpose_unique").on(table.userId, table.purpose)],
 );
 
 // Active sign-in sessions; the session token is stored hashed.

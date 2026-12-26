@@ -9,7 +9,7 @@ import { PAGE_SIZE } from "../constants";
 import type { ProductLayout } from "./product-card";
 
 // Container classes: responsive columns for grid view, a single column for list view.
-export const getListClassName = (layout: ProductLayout) => (layout === "grid" ? "grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" : "flex flex-col gap-3");
+export const getListClassName = (layout: ProductLayout) => (layout === "grid" ? "grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" : "flex flex-col gap-3");
 
 /**
  * @component ProductGrid
