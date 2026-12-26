@@ -62,5 +62,9 @@ jobs:
       - name: Type-check
         run: bunx tsc --noEmit
 
+      # In-memory Postgres and fakes for Redis/email; no real service is contacted.
+      - name: Test
+        run: bun run test
+
       - name: Build
         run: bun run build

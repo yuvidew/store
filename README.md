@@ -37,6 +37,6 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## CI/CD
 
-- **CI:** GitHub Actions (`.github/workflows/ci.yaml`) runs lint, type-check and build on every pull request and push to `main`.
+- **CI:** GitHub Actions (`.github/workflows/ci.yaml`) runs lint, type-check, tests and build on every pull request and push to `main`.
 - **CD:** Vercel deploys `main` to production. A production deployment is only promoted to the live domain after the "Lint, type-check and build" check passes (Vercel Deployment Checks).
 - **Flow:** branch -> pull request -> CI passes -> merge -> Vercel deploys.

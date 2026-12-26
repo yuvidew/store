@@ -6,12 +6,16 @@ import { db } from "@/db";
 import { otps, sessions, users } from "@/db/schema";
 import { getPgErrorCode } from "@/lib/log-error";
 import { hashPassword } from "@/lib/password";
+import { redis } from "@/lib/redis";
 
 export const OTP_LENGTH = 6;
 export const OTP_TTL_MS = 5 * 60 * 1000;
 export const RESET_TOKEN_TTL_MS = 10 * 60 * 1000;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+// Codes per user per 24h. Each code allows 5 guesses, so this caps guessing at 50 a day.
+export const OTP_DAILY_LIMIT = 10;
+const DAY_SECONDS = 24 * 60 * 60;
 
 // Postgres error code for a unique-constraint violation.
 const PG_UNIQUE_VIOLATION = "23505";
@@ -24,18 +28,29 @@ export const deleteExpiredOtps = async () => {
   await db.delete(otps).where(lt(otps.expiresAt, new Date()));
 };
 
-// Issues a new 6-digit code for the user unless the resend cooldown is still running. Atomic: the unique
+// Issues a new 6-digit code for the user unless the daily limit is used up, the resend cooldown is still running, or
+// a verified code is waiting for its new password. Atomic: the unique
 // (user_id, purpose) index lets only one of several parallel requests insert, so only that one may send the email.
 export const createResetOtp = async (userId: string) => {
   const now = Date.now();
 
-  // Free the slot only if the existing row (any state, incl. locked) is older than the cooldown; the cooldown derives from createdAt.
+  // Claim a daily slot BEFORE a code exists, so parallel requests can't get extra guesses. A Redis failure throws (no code issued).
+  const limitKey = `password-reset:${userId}`;
+  const [issued] = await redis.multi().incr(limitKey).expire(limitKey, DAY_SECONDS, "NX").exec<[number, number]>();
+  if (issued > OTP_DAILY_LIMIT) {
+    await redis.decr(limitKey);
+    return { ok: false as const, error: "Too many codes requested. Please try again in 24 hours." };
+  }
+
+  // Free the slot only if the existing row (incl. locked) is older than the cooldown; the cooldown derives from createdAt.
+  // A verified row is kept, so someone else requesting a code can't cancel a reset in progress; it goes once it expires.
   await db
     .delete(otps)
     .where(
       and(
         eq(otps.userId, userId),
         eq(otps.purpose, "password_reset"),
+        isNull(otps.verifiedAt),
         lte(otps.createdAt, new Date(now - OTP_RESEND_COOLDOWN_MS)),
       ),
     );
@@ -64,14 +79,20 @@ export const createResetOtp = async (userId: string) => {
   } catch (error) {
     if (getPgErrorCode(error) !== PG_UNIQUE_VIOLATION) throw error;
 
-    // Lost the insert race (or the cooldown is running): report the seconds left from the winning row.
+    // No code was issued, so give the daily slot back.
+    await redis.decr(limitKey);
+
+    // Lost the insert race, cooldown running, or reset in progress: report the seconds left from the existing row.
     const [latest] = await db
-      .select({ createdAt: otps.createdAt })
+      .select({ createdAt: otps.createdAt, verifiedAt: otps.verifiedAt, expiresAt: otps.expiresAt })
       .from(otps)
       .where(and(eq(otps.userId, userId), eq(otps.purpose, "password_reset")))
       .limit(1);
-    const waitMs = latest ? latest.createdAt.getTime() + OTP_RESEND_COOLDOWN_MS - Date.now() : OTP_RESEND_COOLDOWN_MS;
-    return { ok: false as const, retryAfterSeconds: Math.max(1, Math.ceil(waitMs / 1000)) };
+    const retryAt = latest?.verifiedAt
+      ? latest.expiresAt.getTime()
+      : (latest?.createdAt.getTime() ?? Date.now()) + OTP_RESEND_COOLDOWN_MS;
+    const seconds = Math.max(1, Math.ceil((retryAt - Date.now()) / 1000));
+    return { ok: false as const, error: `Please wait ${seconds}s before requesting a new code.` };
   }
 };
 

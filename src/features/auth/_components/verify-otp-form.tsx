@@ -50,7 +50,8 @@ export const VerifyOtpForm = () => {
 
   if (!flow) return null;
 
-  return <OtpEntry flow={flow} />;
+  // Next keeps this page mounted (hidden) after navigation, so key by flow: a new request must not reuse the old email/timers.
+  return <OtpEntry key={`${flow.email}|${flow.expiresAt}`} flow={flow} />;
 };
 
 /**

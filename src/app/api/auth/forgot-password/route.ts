@@ -28,10 +28,7 @@ export const POST = async (req: NextRequest) => {
 
     const otp = await createResetOtp(user.id);
     if (!otp.ok) {
-      return NextResponse.json(
-        { error: `Please wait ${otp.retryAfterSeconds}s before requesting a new code.` },
-        { status: 429 },
-      );
+      return NextResponse.json({ error: otp.error }, { status: 429 });
     }
 
     try {
