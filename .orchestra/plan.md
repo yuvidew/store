@@ -83,3 +83,9 @@ Acceptance:
 6. Closing and reopening gives a clean form. Keyboard: Escape closes, focus is trapped, and returns to a mounted add button on close, also after the first save (when the empty view's button is gone).
 7. Loading and first-load error states are kept. Pay is disabled with no address, and the hint text matches the new flow.
 8. lint, tsc, tests and build pass. Light and dark mode both use theme tokens only.
+
+### Retry 1 (verifier FAIL on point 5)
+- The save-error toast is painted behind the modal dialog. AddressForm must also show the server error inline above Save, announced to screen readers.
+- A click outside the dialog discards typed values (easy to hit when reaching for the toast): turn off outside-click dismissal. Escape and X still close it.
+- `break-words` lets a 120-character unbroken line widen the page at 375px: use `wrap-anywhere`.
+- Known and left alone: if the save succeeds but the list refetch fails, the empty view stays while Pay is enabled.

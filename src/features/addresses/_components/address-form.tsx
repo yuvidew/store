@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
-import { FieldGroup } from "@/components/ui/field";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/features/auth/_components/form-field";
 import { SubmitButton } from "@/features/auth/_components/submit-button";
+import { getErrorMessage } from "@/lib/get-error-message";
 import { useCreateAddress } from "../hook/use-create-address";
 import { addressSchema, type AddressFormValues } from "../schema";
 
@@ -30,7 +31,7 @@ const DEFAULT_VALUES: AddressFormValues = { fullName: "", phone: "", line1: "", 
  * @param onSaved Called with the new address id once it is stored.
  */
 export const AddressForm = ({ onSaved }: { onSaved: (id: string) => void }) => {
-  const { mutate, isPending } = useCreateAddress();
+  const { mutate, isPending, error } = useCreateAddress();
   const {
     register,
     handleSubmit,
@@ -49,7 +50,9 @@ export const AddressForm = ({ onSaved }: { onSaved: (id: string) => void }) => {
             </FormField>
           </div>
         ))}
-        <div className="sm:col-span-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          {/* Inline too: the error toast is painted behind the modal dialog. */}
+          {error && <FieldError>{getErrorMessage(error, "Please try again.")}</FieldError>}
           <SubmitButton isPending={isPending} pendingLabel="Saving…">
             Save address
           </SubmitButton>

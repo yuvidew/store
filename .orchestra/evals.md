@@ -48,3 +48,28 @@ Setup: ci.yaml placeholder env, never `next dev`, never live Neon/Polar. "E2E" =
 |---|---|---|
 | S1 | Live Neon migration | 0006 applies cleanly |
 | S2 | Real Polar sandbox payment with 4242 card | ad-hoc price accepted, metadata copied to the order, webhook marks it paid |
+
+---
+
+# CURRENT RUN (2026-12-26): address picker redesign
+
+Browser evals: production build of a copy with CI placeholder env, all `/api` calls mocked, `CheckoutView` on a temporary harness page in the copy. Never use the user's `next dev` or live DB.
+
+| # | Type | Eval | How | Expected |
+|---|---|---|---|---|
+| C1 | correctness | Empty view | GET addresses returns [] | Empty view with one button, no inline form, Pay disabled |
+| C2 | correctness | Dialog opens | Click that button | Titled dialog with all 8 fields and Save |
+| C3 | correctness | List view | 2 addresses | 2 radio cards, newest selected, add button is not a radio |
+| C4 | correctness | Static checks | lint, tsc, bun test, build | No errors, all tests pass |
+| E1 | edge | Empty submit | Save with blank fields | Field errors, no POST, dialog open |
+| E2 | edge | Server failure | POST returns 500 | Dialog open, typed values kept, error toast |
+| E3 | edge | Cancel keeps selection | Pick 2nd card, open, type, Escape, reopen | 2nd still selected, Pay enabled, form clean on reopen |
+| E4 | edge | Background refetch fails with dialog open | Confirm a second GET was really sent and failed | Dialog and typed values stay |
+| E5 | edge | Double submit | Double-click Save with a slow POST | Exactly one POST |
+| E6 | edge | Small screen, long input | 375x667, 120-char unbroken address line | No horizontal overflow, Save reachable |
+| E7 | edge | First-load states | Slow GET, then failing GET | Skeleton, then error with a working retry |
+| E8 | edge | Keyboard | Tab, Escape, save | Focus trapped, returns to the mounted add button |
+| F1 | end-to-end | First address to pay | Empty, open, fill, save, Pay | Dialog closes, new card selected, POST /orders carries its id |
+| F2 | end-to-end | Another address to pay | 1 saved, add a second, Pay | Second selected, POST /orders carries its id |
+| E9 | edge | Save error is readable | POST returns 500 at 375x667 and 1280x800 | Error text visible and on top inside the dialog; a retry that succeeds closes it |
+| E10 | edge | Outside click | Type, then click the backdrop | Dialog and typed values stay; Escape and X still close |

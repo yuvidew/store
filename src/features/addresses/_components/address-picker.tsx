@@ -69,7 +69,7 @@ export const AddressPicker = ({ value, onChange }: { value: string | null; onCha
               <FieldLabel key={address.id} htmlFor={`address-${address.id}`} className="has-data-checked:ring-1 has-data-checked:ring-primary">
                 <Field orientation="horizontal">
                   <RadioGroupItem id={`address-${address.id}`} value={address.id} />
-                  <FieldContent className="min-w-0 break-words">
+                  <FieldContent className="min-w-0 wrap-anywhere">
                     <FieldTitle>{address.fullName}</FieldTitle>
                     <FieldDescription>
                       {[address.line1, address.line2].filter(Boolean).join(", ")}
@@ -91,8 +91,9 @@ export const AddressPicker = ({ value, onChange }: { value: string | null; onCha
         </div>
       )}
 
-      {/* Outside both branches so it stays mounted when the first save swaps the empty view for the list. */}
-      <Dialog open={isAdding} onOpenChange={setIsAdding}>
+      {/* Outside both branches so it stays mounted when the first save swaps the empty view for the list.
+          Outside clicks are ignored so a stray one cannot discard typed values. */}
+      <Dialog open={isAdding} onOpenChange={setIsAdding} disablePointerDismissal>
         <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg" finalFocus={addButtonRef}>
           <DialogHeader className="border-b p-4 pr-12">
             <DialogTitle>New address</DialogTitle>
