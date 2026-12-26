@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   real,
@@ -13,6 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+import type { AddressSnapshot } from "@/features/addresses/types";
 
 // ---------------------------------------------------------------------------
 // Authentication module: sign up / sign in, sessions, OTP verification and
@@ -195,3 +198,87 @@ export const comments = pgTable(
 
 export type CommentRow = typeof comments.$inferSelect;
 export type NewCommentRow = typeof comments.$inferInsert;
+
+// Saved shipping addresses; a user picks one at checkout.
+export const addresses = pgTable(
+  "addresses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fullName: text("full_name").notNull(),
+    phone: text("phone").notNull(),
+    line1: text("line1").notNull(),
+    line2: text("line2"),
+    city: text("city").notNull(),
+    state: text("state").notNull(),
+    postalCode: text("postal_code").notNull(),
+    country: text("country").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("addresses_user_idx").on(table.userId)],
+);
+
+// Payment state of an order. A cancelled order can still become paid if the money arrives.
+export const orderStatusEnum = pgEnum("order_status", ["pending_payment", "paid", "cancelled"]);
+
+// Orders with totals and shipping address frozen at creation time.
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: orderStatusEnum("status").notNull().default("pending_payment"),
+    subtotalInCents: integer("subtotal_in_cents").notNull(),
+    shippingInCents: integer("shipping_in_cents").notNull(),
+    totalInCents: integer("total_in_cents").notNull(),
+    // Snapshot, so later address changes don't rewrite history.
+    shippingAddress: jsonb("shipping_address").$type<AddressSnapshot>().notNull(),
+    polarCheckoutId: text("polar_checkout_id").unique(),
+    polarOrderId: text("polar_order_id").unique(),
+    paidAt: timestamp("paid_at"),
+    cancelledAt: timestamp("cancelled_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("orders_user_created_idx").on(table.userId, table.createdAt)],
+);
+
+// Lines of an order; name, image and price are copied so history survives product edits and deletes.
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    productName: text("product_name").notNull(),
+    imageUrl: text("image_url"),
+    unitPriceInCents: integer("unit_price_in_cents").notNull(),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [index("order_items_order_idx").on(table.orderId)],
+);
+
+// Products a user saved for later; one row per (user, product).
+export const wishlistItems = pgTable(
+  "wishlist_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("wishlist_items_user_product_idx").on(table.userId, table.productId)],
+);

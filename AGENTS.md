@@ -38,7 +38,10 @@ Before the final response, run one reporting pass. If candidates remain, from th
 - [2026-12-21][security] Never log `error.message`/`cause` from DB calls (Drizzle embeds query params such as hashes and emails); use `logSafeError` from `src/lib/log-error.ts`.
 - [2026-12-21][db] neon-http has no `db.transaction`; put multi-step claim+update in a single `db.batch` so a transient failure cannot burn a token.
 - [2026-12-21][validation] Validate URL param formats and windows (e.g. `expiresAt` must be a real ISO/ms timestamp in range), not just that `new Date()` parses.
-- [2026-12-21][dry] Extend shared components with a prop (e.g. `disabled` on `SubmitButton`) instead of duplicating their markup.
+- [2026-12-26][dry] Extend shared components with a prop (e.g. `disabled` on `SubmitButton`) instead of duplicating their markup; in plans, give each shared piece one owner, and reuse `src/components/load-error.tsx`, `src/features/orders/checkout.ts`, `src/lib/api-route.ts` and `src/test/db.ts`.
 - [2026-12-21][process] Never send requests to the user's running `next dev` (live Neon via .env.local); test with `next start` and CI placeholder env. Next 16 refuses a second `next dev` in the same folder.
 - [2026-12-21][process] Never run `db:migrate` without user approval; mark live Neon/Resend evals SKIPPED until the user migrates and sets `RESEND_API_KEY`/`EMAIL_FROM`.
-- [2026-12-21][process] Workers must read `node_modules/next/dist/docs` and run lint + tsc + build themselves before reporting done.
+- [2026-12-26][process] Workers must read `node_modules/next/dist/docs` and run lint + tsc + build themselves before reporting done; while the user's `next dev` is running, build in a copy without `.env*`, `.git` and `.next`, after checking free disk space.
+- [2026-12-26][security] On sign-in, sign-up and sign-out do a full document load (`window.location.replace`) instead of clearing query keys one by one, and keep the back/forward-cache `pageshow` listener app-wide in `src/components/providers/app-providers.tsx`.
+- [2026-12-26][concurrency] In a `db.batch` where statements are guarded by a row's status, lock that row with `SELECT ... FOR UPDATE` in the first statement; verify on real Postgres (`embedded-postgres` in a temp folder), since single-connection PGlite cannot catch races.
+- [2026-12-26][payments] Polar is merchant of record and can add tax: compare `order.net_amount` (pre-tax) and currency with our total, never the total paid.

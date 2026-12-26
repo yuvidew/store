@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { MAX_CART_QUANTITY } from "./constants";
 
-const productId = z.string().uuid("Invalid product");
+// Shared with the wishlist schema.
+export const productId = z.string().uuid("Invalid product");
 const quantity = z.number().int().min(1, "Quantity must be at least 1").max(MAX_CART_QUANTITY, `You can add up to ${MAX_CART_QUANTITY} of one product`);
 
 // POST /cart: adds a product (or bumps its quantity when already in the cart).

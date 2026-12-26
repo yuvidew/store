@@ -11,7 +11,7 @@ import type { ProductLayout } from "./product-card";
 
 /**
  * @component ProductsToolbar
- * @description Result count, Filters button (opens the drawer), sort dropdown and grid/list toggle.
+ * @description Result count, Filters button (below lg, opens the drawer), sort dropdown and grid/list toggle.
  * @param summary Text such as "Showing 1–12 of 48 products".
  */
 export const ProductsToolbar = ({
@@ -36,7 +36,7 @@ export const ProductsToolbar = ({
       {summary}
     </p>
     <div className="flex items-center gap-2">
-      <Button variant="outline" onClick={onOpenFilters}>
+      <Button variant="outline" className="lg:hidden" onClick={onOpenFilters}>
         <SlidersHorizontalIcon data-icon="inline-start" />
         Filters
         {activeFilterCount > 0 && <Badge className="ml-1 px-1.5">{activeFilterCount}</Badge>}

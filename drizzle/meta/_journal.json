@@ -43,6 +43,13 @@
       "when": 1797870747988,
       "tag": "0005_password_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798270018708,
+      "tag": "0006_shopping_flow",
+      "breakpoints": true
     }
   ]
 }

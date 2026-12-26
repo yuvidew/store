@@ -1,4 +1,4 @@
-// Query key for the signed-in user; shared by the query hook and the sign-out cache cleanup.
+// Query key for the signed-in user; used by the current-user query hook.
 export const CURRENT_USER_KEY = ["current-user"] as const;
 
 // sessionStorage key holding the reset token between /verify-otp and /reset-password (never put in the URL).

@@ -1,55 +1,11 @@
-import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, expect, mock, test } from "bun:test";
-import { drizzle } from "drizzle-orm/pg-proxy";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { faults, pg } from "@/test/db";
 
 // Runs the three real route handlers against an in-memory Postgres built from the real migrations.
 const EMAIL = "a@b.co";
 const NEW_PASSWORD = { password: "NewPass123", confirmPassword: "NewPass123" };
-const MIGRATIONS = join(import.meta.dir, "../../../drizzle");
-
-// Timestamps stay raw strings, as Drizzle expects from its driver.
-const raw = (value: string) => value;
-const pg = new PGlite({ parsers: { 1114: raw, 1184: raw } });
-for (const file of readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort()) {
-  await pg.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-}
-
-// PGlite has one connection, so a lock keeps other queries out of a running batch.
-let queue: Promise<unknown> = Promise.resolve();
-const locked = <T>(job: () => Promise<T>) => {
-  const result = queue.then(job);
-  queue = result.catch(() => {});
-  return result;
-};
-let inBatch = false;
-let failBatch = false;
-const runQuery = async (query: string, params: unknown[]) => ({
-  rows: (await pg.query(query, params, { rowMode: "array" })).rows,
-});
-const proxy = drizzle((query, params) => (inBatch ? runQuery(query, params) : locked(() => runQuery(query, params))));
-
-// Stand-in for neon-http's db.batch: every query in one transaction.
-const batch = (queries: PromiseLike<unknown>[]) =>
-  locked(async () => {
-    inBatch = true;
-    try {
-      await pg.exec("BEGIN");
-      const results = [];
-      for (const query of queries) results.push(await query);
-      if (failBatch) throw new Error("batch failed");
-      await pg.exec("COMMIT");
-      return results;
-    } catch (error) {
-      await pg.exec("ROLLBACK");
-      throw error;
-    } finally {
-      inBatch = false;
-    }
-  });
 
 // Minimal in-memory Redis with only the calls the feature makes.
 const counters = new Map<string, number>();
@@ -74,7 +30,6 @@ const redis = {
 
 let mails: { html: string }[] = [];
 let mailDown = false;
-mock.module("@/db", () => ({ db: Object.assign(proxy, { batch }) }));
 mock.module("@/lib/redis", () => ({ redis }));
 mock.module("@/lib/email", () => ({
   sendEmail: async (mail: { html: string }) => {
@@ -109,7 +64,7 @@ const passwordIs = async (password: string) => {
 beforeEach(async () => {
   mails = [];
   counters.clear();
-  redisDown = mailDown = failBatch = false;
+  redisDown = mailDown = faults.failBatch = false;
   await pg.exec("DELETE FROM users");
   await pg.query("INSERT INTO users (name, email, password_hash) VALUES ('A', $1, $2)", [
     EMAIL,
@@ -195,9 +150,9 @@ test("service failures issue no code and don't burn the token", async () => {
   expect((await forgot()).status).toBe(200);
 
   const { body } = await verify(sentCode());
-  failBatch = true;
+  faults.failBatch = true;
   expect((await reset(body.resetToken)).status).toBe(500);
   expect(await passwordIs("OldPass123")).toBe(true);
-  failBatch = false;
+  faults.failBatch = false;
   expect((await reset(body.resetToken)).status).toBe(200);
 });

@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { FieldGroup } from "@/components/ui/field";
@@ -19,8 +18,7 @@ import { SubmitButton } from "./submit-button";
  * @description Validated sign-in form (email, password) that submits via useSignIn.
  */
 export const SignInForm = () => {
-  const router = useRouter();
-  const { mutate, isPending } = useSignIn();
+  const { mutate, isLeaving } = useSignIn();
   const {
     register,
     handleSubmit,
@@ -31,7 +29,7 @@ export const SignInForm = () => {
   });
 
   return (
-    <form method="post" noValidate onSubmit={handleSubmit((values) => mutate(values, { onSuccess: () => router.push("/") }))}>
+    <form method="post" noValidate onSubmit={handleSubmit((values) => mutate(values))}>
       <FieldGroup>
         <FormField id="email" label="Email" error={errors.email}>
           <Input
@@ -57,7 +55,7 @@ export const SignInForm = () => {
             Forgot password?
           </Link>
         </FormField>
-        <SubmitButton isPending={isPending} pendingLabel="Signing in…">
+        <SubmitButton isPending={isLeaving} pendingLabel="Signing in…">
           Sign in
         </SubmitButton>
       </FieldGroup>

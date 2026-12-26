@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
-import { LogOutIcon } from "lucide-react";
+import { HeartIcon, LogOutIcon, PackageIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -26,24 +26,17 @@ import { getInitials } from "@/lib/get-initials";
 /**
  * @component UserMenu
  * @description Avatar button opening a dropdown with the user's details and a log out item.
- * While signing out the item shows a spinner and the menu stays open; it closes and redirects on success.
+ * While signing out the item shows a spinner and the menu stays open until the page leaves for sign-in.
  * @param initialData Server-rendered user so the avatar renders immediately.
  */
 export const UserMenu = ({ initialData }: { initialData?: MeResponse }) => {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const { data, isPending: isUserPending } = useCurrentUser(initialData);
-  const { mutate: signOut, isPending: isSigningOut } = useSignOut();
+  const { mutate: signOut, isLeaving: isSigningOut } = useSignOut();
 
-  // Closes the menu and leaves for sign-in only once the server confirmed the logout.
+  // Ignores repeat clicks while the logout is in flight or the page is leaving.
   const handleLogout = () => {
-    if (isSigningOut) return;
-    signOut(undefined, {
-      onSuccess: () => {
-        setOpen(false);
-        router.replace("/sign-in");
-      },
-    });
+    if (!isSigningOut) signOut();
   };
 
   if (isUserPending || !data) return <Skeleton className="size-8 rounded-full" />;
@@ -53,7 +46,7 @@ export const UserMenu = ({ initialData }: { initialData?: MeResponse }) => {
   return (
     <DropdownMenu
       open={open}
-      // Ignore close requests (outside click, Escape) while the logout request is in flight.
+      // Ignore close requests (outside click, Escape) while logging out.
       onOpenChange={(next) => {
         if (!next && isSigningOut) return;
         setOpen(next);
@@ -78,6 +71,17 @@ export const UserMenu = ({ initialData }: { initialData?: MeResponse }) => {
               </Badge>
             </div>
           </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem render={<Link href="/orders" />}>
+            <PackageIcon />
+            My orders
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/wishlist" />}>
+            <HeartIcon />
+            Wishlist
+          </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>

@@ -1,14 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
 
 import { addComment, queryProductComments } from "@/features/reviews/query";
 import { createReplySchema, reviewSchema } from "@/features/reviews/schema";
-import { getCurrentUser } from "@/lib/session";
-
-const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
-
-// Postgres would throw on a non-uuid, so a malformed id is treated the same as an unknown one.
-const isValidId = (id: string) => z.string().uuid().safeParse(id).success;
+import { fail, isValidId, withUser } from "@/lib/api-route";
+import { logSafeError } from "@/lib/log-error";
 
 // Returns a product's reviews with nested replies. Public: signed-out visitors can read reviews.
 export const GET = async (_req: NextRequest, ctx: RouteContext<"/api/products/[id]/comments">) => {
@@ -17,17 +12,15 @@ export const GET = async (_req: NextRequest, ctx: RouteContext<"/api/products/[i
     if (!isValidId(id)) return fail("Product not found.", 404);
 
     return NextResponse.json({ reviews: await queryProductComments(id) });
-  } catch {
+  } catch (error) {
+    logSafeError("comments", error);
     return fail("Something went wrong. Please try again.", 500);
   }
 };
 
 // Adds a review (body + rating) or, when `parentId` is sent, a text-only reply to that comment.
-export const POST = async (req: NextRequest, ctx: RouteContext<"/api/products/[id]/comments">) => {
-  try {
-    const user = await getCurrentUser();
-    if (!user) return fail("Not signed in.", 401);
-
+export const POST = (req: NextRequest, ctx: RouteContext<"/api/products/[id]/comments">) =>
+  withUser("comments", async (user) => {
     const { id } = await ctx.params;
     if (!isValidId(id)) return fail("Product not found.", 404);
 
@@ -44,7 +37,4 @@ export const POST = async (req: NextRequest, ctx: RouteContext<"/api/products/[i
         : { body: parsed.data.body, rating: parsed.data.rating, parentId: null };
     const added = await addComment(user.id, id, input);
     return added ? NextResponse.json({ ok: true }, { status: 201 }) : fail("Product or comment not found.", 404);
-  } catch {
-    return fail("Something went wrong. Please try again.", 500);
-  }
-};
+  });
